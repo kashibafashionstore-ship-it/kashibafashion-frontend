@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #f8fafc;
+  color: #111827;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+/* Hide number-input spinners: they're fiddly on touch screens */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in {
+  animation: toast-in 0.18s ease-out;
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-in {
+  animation: sheet-in 0.2s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Receipt (used both for on-screen preview and for printing)          */
+/* ------------------------------------------------------------------ */
+.receipt {
+  background: #fff;
+  color: #000;
+  font-family: "Courier New", ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 2mm 0;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+.receipt-58 { width: 48mm; }
+.receipt-80 { width: 72mm; font-size: 12px; }
+
+.receipt .r-center { text-align: center; }
+.receipt .r-bold { font-weight: 700; }
+.receipt .r-shop { font-size: 1.35em; font-weight: 800; letter-spacing: 0.02em; }
+.receipt .r-row { display: flex; justify-content: space-between; gap: 4px; }
+.receipt .r-row > span:last-child { text-align: right; white-space: nowrap; }
+.receipt .r-sep { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+.receipt .r-sep-solid { border: 0; border-top: 1px solid #000; margin: 4px 0; }
+.receipt .r-item-name { word-break: break-word; font-weight: 600; }
+.receipt .r-total { font-size: 1.3em; font-weight: 800; }
+
+/* The print copy is never shown on screen */
+#print-area { display: none; }
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  /* Hide everything except the receipt */
+  .screen-only { display: none !important; }
+  #print-area { display: block !important; }
+  #print-area .receipt {
+    margin: 0;
+    padding: 1mm 0 6mm 0;
+    box-shadow: none !important;
+    border: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
