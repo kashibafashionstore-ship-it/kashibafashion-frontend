@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { getUser, logout } from "../api";
 import { formatDate, formatTime } from "../utils/format";
+import Spinner from "./Spinner";
 
 export default function Header({
   shopName,
@@ -20,6 +21,7 @@ export default function Header({
   onPrint,
   onManageProducts,
   canPrint,
+  busy = false,
 }) {
   const [now, setNow] = useState(new Date());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -135,6 +137,7 @@ export default function Header({
         </div>
 
         {/* Print */}
+        {/* {busy ? <Spinner /> : <Printer size={18} />} */}
         {/* <button
           onClick={onPrint}
           disabled={!canPrint}

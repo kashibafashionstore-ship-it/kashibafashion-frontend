@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import { api, fail, toShop, withId } from '../api'
 import CategoryManager from '../components/CategoryManager'
+import Spinner from '../components/Spinner'
 import { DEFAULT_SHOP } from '../data/defaults'
 
 const field =
@@ -26,25 +27,37 @@ export default function SettingsPage() {
   const [sellers, setSellers] = useState([])
   const [newSeller, setNewSeller] = useState('')
   const [signupEnabled, setSignupEnabled] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [togglingSignup, setTogglingSignup] = useState(false)
+  const [addingSeller, setAddingSeller] = useState(false)
+  const [removingId, setRemovingId] = useState(null)
   useEffect(() => {
     api('/settings').then((r) => { setShop(toShop(r.data)); setWidth(r.data.receiptWidth); setSignupEnabled(r.data.signupEnabled !== false) }).catch(fail)
     api('/sellers').then((r) => setSellers(r.data.map(withId))).catch(fail)
   }, [])
   const set = (k) => (e) => setShop({ ...shop, [k]: e.target.value })
   const payload = (signup = signupEnabled) => ({ shopName: shop.name, address: shop.address, phone: shop.phone, thankYouMessage: shop.thanks, receiptWidth: width, signupEnabled: signup })
-  const save = () => api('/settings', 'PUT', payload()).then(() => window.alert('Saved')).catch(fail)
+  const save = () => {
+    setSaving(true)
+    return api('/settings', 'PUT', payload()).then(() => window.alert('Saved')).catch(fail).finally(() => setSaving(false))
+  }
   // Saves immediately so the login screen reflects the change without pressing Save.
   const toggleSignup = () => {
     const next = !signupEnabled
     setSignupEnabled(next)
-    api('/settings', 'PUT', payload(next)).catch((e) => { setSignupEnabled(!next); fail(e) })
+    setTogglingSignup(true)
+    api('/settings', 'PUT', payload(next)).catch((e) => { setSignupEnabled(!next); fail(e) }).finally(() => setTogglingSignup(false))
   }
   const addSeller = (e) => {
     e.preventDefault()
-    if (newSeller.trim()) api('/sellers', 'POST', { name: newSeller }).then((r) => { setSellers((l) => [...l, withId(r.data)]); setNewSeller('') }).catch(fail)
+    if (!newSeller.trim() || addingSeller) return
+    setAddingSeller(true)
+    api('/sellers', 'POST', { name: newSeller }).then((r) => { setSellers((l) => [...l, withId(r.data)]); setNewSeller('') }).catch(fail).finally(() => setAddingSeller(false))
   }
   const removeSeller = (s) => {
-    if (window.confirm(`Remove seller "${s.name}"?`)) api(`/sellers/${s.id}`, 'DELETE').then(() => setSellers((l) => l.filter((x) => x.id !== s.id))).catch(fail)
+    if (!window.confirm(`Remove seller "${s.name}"?`)) return
+    setRemovingId(s.id)
+    api(`/sellers/${s.id}`, 'DELETE').then(() => setSellers((l) => l.filter((x) => x.id !== s.id))).catch(fail).finally(() => setRemovingId(null))
   }
 
   return (
@@ -101,6 +114,7 @@ export default function SettingsPage() {
               aria-checked={signupEnabled}
               aria-label="Allow signup"
               onClick={toggleSignup}
+              disabled={togglingSignup}
               className={`relative h-8 w-14 rounded-full transition-colors ${signupEnabled ? 'bg-green-600' : 'bg-gray-300'}`}
             >
               <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${signupEnabled ? 'left-7' : 'left-1'}`} />
@@ -108,7 +122,7 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <button onClick={save} className="h-12 w-full rounded-xl bg-green-600 font-semibold text-white">Save settings</button>
+        <button onClick={save} disabled={saving} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 font-semibold text-white disabled:opacity-70">{saving && <Spinner />}{saving ? 'Saving…' : 'Save settings'}</button>
 
         <CategoryManager />
 
@@ -122,9 +136,10 @@ export default function SettingsPage() {
             />
             <button
               type="submit"
-              className="flex h-12 items-center gap-1.5 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white"
+              disabled={addingSeller}
+              className="flex h-12 items-center gap-1.5 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white disabled:opacity-70"
             >
-              <Plus size={18} /> Add
+              {addingSeller ? <Spinner /> : <Plus size={18} />} Add
             </button>
           </form>
 
@@ -137,10 +152,11 @@ export default function SettingsPage() {
                   <span className="text-sm font-medium">{n.name}</span>
                   <button
                     onClick={() => removeSeller(n)}
+                    disabled={removingId === n.id}
                     aria-label={`Remove ${n.name}`}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg text-red-500 active:bg-red-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-red-500 active:bg-red-50 disabled:opacity-70"
                   >
-                    <Trash2 size={18} />
+                    {removingId === n.id ? <Spinner /> : <Trash2 size={18} />}
                   </button>
                 </li>
               ))}

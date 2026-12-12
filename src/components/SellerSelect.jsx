@@ -1,18 +1,29 @@
 import { useState } from 'react'
 import { Plus, UserRound, X } from 'lucide-react'
+import Spinner from './Spinner'
 
 // Choose who is making the bill; sellers can be added/removed on the spot.
 export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState(false)
 
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault()
     const n = name.trim()
-    if (!n) return
-    onAdd(n)
-    setName('')
-    setAdding(false)
+    if (!n || saving) return
+    setSaving(true)
+    try {
+      await onAdd(n)
+      setName('')
+      setAdding(false)
+    } finally { setSaving(false) }
+  }
+
+  const remove = async () => {
+    setRemoving(true)
+    try { await onRemove(value) } finally { setRemoving(false) }
   }
 
   return (
@@ -49,7 +60,8 @@ export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove
             placeholder="Type name, then tap Add"
             className="h-11 min-w-0 flex-1 rounded-xl border border-gray-200 px-3 text-sm outline-none focus:border-green-500"
           />
-          <button type="submit" className="h-11 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white">
+          <button type="submit" disabled={saving} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white disabled:opacity-70">
+            {saving && <Spinner />}
             Add
           </button>
         </form>
@@ -62,9 +74,11 @@ export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove
       )}
       {value && (
         <button
-          onClick={() => onRemove(value)}
-          className="mt-2 text-xs font-medium text-red-600"
+          onClick={remove}
+          disabled={removing}
+          className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-red-600 disabled:opacity-70"
         >
+          {removing && <Spinner size={12} />}
           Remove "{value}" from list
         </button>
       )}

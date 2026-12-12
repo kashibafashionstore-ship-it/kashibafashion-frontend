@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Plus, RotateCcw, Trash2 } from 'lucide-react'
 import Modal from './Modal'
 import ProductSearch from './ProductSearch'
+import Spinner from './Spinner'
 
 export default function ProductManagement({
   products,
@@ -28,26 +29,37 @@ export default function ProductManagement({
     'h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-green-500'
 
   const [newCat, setNewCat] = useState('')
+  const [addingCat, setAddingCat] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [deletingId, setDeletingId] = useState(null)
   const chosen = category && categories.includes(category) ? category : categories[0] || ''
 
-  const addCat = (e) => {
+  const addCat = async (e) => {
     e.preventDefault()
-    if (!newCat.trim()) return
-    onAddCategory(newCat.trim())
-    setCategory(newCat.trim())
-    setNewCat('')
+    if (!newCat.trim() || addingCat) return
+    setAddingCat(true)
+    try {
+      await onAddCategory(newCat.trim())
+      setCategory(newCat.trim())
+      setNewCat('')
+    } finally { setAddingCat(false) }
   }
 
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault()
-    if (!name.trim() || price === '' || Number(price) < 0 || !chosen) return
-    onAdd({ name: name.trim(), category: chosen, price: Number(price) })
-    setName('')
-    setPrice('')
+    if (!name.trim() || price === '' || Number(price) < 0 || !chosen || adding) return
+    setAdding(true)
+    try {
+      await onAdd({ name: name.trim(), category: chosen, price: Number(price) })
+      setName('')
+      setPrice('')
+    } finally { setAdding(false) }
   }
 
-  const remove = (p) => {
-    if (window.confirm(`Delete "${p.name}"?`)) onDelete(p.id)
+  const remove = async (p) => {
+    if (!window.confirm(`Delete "${p.name}"?`)) return
+    setDeletingId(p.id)
+    try { await onDelete(p.id) } finally { setDeletingId(null) }
   }
 
   const reset = () => {
@@ -78,7 +90,8 @@ export default function ProductManagement({
             aria-label="New category"
             className={`${input} min-w-0 flex-1`}
           />
-          <button type="submit" className="h-11 shrink-0 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white">
+          <button type="submit" disabled={addingCat} className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white disabled:opacity-70">
+            {addingCat && <Spinner />}
             Add category
           </button>
         </form>
@@ -111,9 +124,10 @@ export default function ProductManagement({
           </div>
           <button
             type="submit"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 font-semibold text-white"
+            disabled={adding}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 font-semibold text-white disabled:opacity-70"
           >
-            <Plus size={18} /> Add product
+            {adding ? <Spinner /> : <Plus size={18} />} {adding ? 'Adding…' : 'Add product'}
           </button>
         </form>
 
@@ -142,10 +156,11 @@ export default function ProductManagement({
                   />
                   <button
                     onClick={() => remove(p)}
+                    disabled={deletingId === p.id}
                     aria-label={`Delete ${p.name}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-red-500 active:bg-red-50"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-red-500 active:bg-red-50 disabled:opacity-70"
                   >
-                    <Trash2 size={18} />
+                    {deletingId === p.id ? <Spinner /> : <Trash2 size={18} />}
                   </button>
                 </div>
                 <div className="mt-2 flex gap-2">

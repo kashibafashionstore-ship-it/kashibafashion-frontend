@@ -12,6 +12,7 @@ import SellerSelect from '../components/SellerSelect'
 import ProductManagement from '../components/ProductManagement'
 import Modal from '../components/Modal'
 import Toast from '../components/Toast'
+import Spinner from '../components/Spinner'
 import useLocalStorage from '../hooks/useLocalStorage'
 import useToasts from '../hooks/useToasts'
 import { api, fail, getUser, toShop, withId } from '../api'
@@ -44,6 +45,7 @@ export default function BillingPage() {
   const seller = isSeller ? user.name : picked
   const [receiptNo, setReceiptNo] = useLocalStorage('pos_receipt_no', 'NEW')
   const saving = useRef(false)
+  const [completing, setCompleting] = useState(false)
   const timers = useRef({})
   const pending = useRef({})
 
@@ -139,7 +141,7 @@ export default function BillingPage() {
   const addSeller = (name) => api('/sellers', 'POST', { name }).then((r) => { setSellers((l) => [...l, withId(r.data)]); setSeller(r.data.name) }).catch(fail)
   const removeSeller = (name) => {
     const s = sellers.find((x) => x.name === name)
-    if (s && window.confirm(`Remove seller "${name}"?`)) api(`/sellers/${s.id}`, 'DELETE').then(() => { setSellers((l) => l.filter((x) => x !== s)); setSeller('') }).catch(fail)
+    if (s && window.confirm(`Remove seller "${name}"?`)) return api(`/sellers/${s.id}`, 'DELETE').then(() => { setSellers((l) => l.filter((x) => x !== s)); setSeller('') }).catch(fail)
   }
   const changeSeller = (name) => (completed ? toast('Bill is saved. Tap New Bill', 'error') : setSeller(name))
 
@@ -181,6 +183,7 @@ export default function BillingPage() {
     if (completed) return printNow(billDate)
     if (!confirmSeller()) return
     saving.current = true
+    setCompleting(true)
     try {
       const { data } = await api('/receipts', 'POST', {
         sellerName: seller,
@@ -192,7 +195,7 @@ export default function BillingPage() {
       setShowPreview(false)
       toast('Bill completed & saved')
       printNow(new Date(data.date))
-    } catch (e) { fail(e) } finally { saving.current = false }
+    } catch (e) { fail(e) } finally { saving.current = false; setCompleting(false) }
   }
 
   const handlePrint = () => (cart.length === 0 ? toast('Add items before printing', 'error') : completeBill())
@@ -248,6 +251,7 @@ export default function BillingPage() {
         onPrint={handlePrint}
         onNewBill={newBill}
         hasItems={cart.length > 0}
+        busy={completing}
       />
     </div>
   )
@@ -276,6 +280,7 @@ export default function BillingPage() {
           onPrint={handlePrint}
           onManageProducts={() => setShowProducts(true)}
           canPrint={cart.length > 0}
+          busy={completing}
         />
 
         <div className="mx-auto flex w-full max-w-[1500px] flex-1 lg:items-start">
@@ -363,9 +368,10 @@ export default function BillingPage() {
               </button>
               <button
                 onClick={completeBill}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 font-semibold text-white"
+                disabled={completing}
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 font-semibold text-white disabled:opacity-70"
               >
-                <Printer size={18} /> Complete & Print
+                {completing ? <Spinner /> : <Printer size={18} />} {completing ? 'Saving…' : 'Complete & Print'}
               </button>
             </div>
           }

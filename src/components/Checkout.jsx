@@ -1,5 +1,6 @@
 import { BadgeCheck, CheckCircle2, Eye, Printer } from 'lucide-react'
 import { money } from '../utils/format'
+import Spinner from './Spinner'
 
 export default function Checkout({
   totals,
@@ -12,6 +13,7 @@ export default function Checkout({
   onPrint,
   onNewBill,
   hasItems,
+  busy = false,
 }) {
   const seg = (active) =>
     `w-16 flex-none rounded-lg text-sm font-semibold transition-colors ${
@@ -63,7 +65,8 @@ export default function Checkout({
           <div className="flex gap-2">
             <button
               onClick={onPrint}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white font-semibold"
+              disabled={busy}
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white font-semibold disabled:opacity-60"
             >
               <Printer size={18} /> Print again
             </button>
@@ -87,10 +90,11 @@ export default function Checkout({
           </button>
           <button
             onClick={onComplete}
-            disabled={!hasItems}
-            className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 text-base font-bold text-white active:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+            disabled={!hasItems || busy}
+            className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 text-base font-bold text-white active:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:data-[busy=true]:bg-green-600 disabled:data-[busy=true]:opacity-80"
+            data-busy={busy}
           >
-            <BadgeCheck size={20} /> Complete & Print
+            {busy ? <Spinner size={20} /> : <BadgeCheck size={20} />} {busy ? 'Saving…' : 'Complete & Print'}
           </button>
         </div>
       )}
