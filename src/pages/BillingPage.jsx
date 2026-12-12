@@ -47,11 +47,23 @@ export default function BillingPage() {
   const timers = useRef({})
   const pending = useRef({})
 
+  const [loading, setLoading] = useState(true)
+  // (re)load products; keeps the spinner visible long enough to be noticed
+  const loadProducts = () => {
+    setLoading(true)
+    const minWait = new Promise((r) => setTimeout(r, 400))
+    return Promise.all([api('/products'), minWait])
+      .then(([r]) => setProducts(r.data.map(withId)))
+      .catch(fail)
+      .finally(() => setLoading(false))
+  }
+
   useEffect(() => {
-    api('/products').then((r) => setProducts(r.data.map(withId))).catch(fail)
+    loadProducts()
     api('/categories').then((r) => setCategories(r.data.map((c) => c.name))).catch(fail)
     api('/settings').then((r) => { setShop(toShop(r.data)); setReceiptWidth(r.data.receiptWidth) }).catch(fail)
     if (!isSeller) api('/sellers').then((r) => setSellers(r.data.map(withId))).catch(fail)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSeller])
 
   // ---- current bill ----
@@ -68,6 +80,10 @@ export default function BillingPage() {
   const [cartOpen, setCartOpen] = useState(false)
   const [showProducts, setShowProducts] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  const pickCategory = (c) => {
+    setCategory(c)
+    if (c === 'All Products' && !loading) loadProducts() // tapping "All Products" reloads the full list
+  }
   const { toasts, toast } = useToasts()
 
   const totals = useMemo(() => computeTotals(cart), [cart])
@@ -266,9 +282,10 @@ export default function BillingPage() {
           {/* Products */}
           <main className="min-w-0 flex-1 space-y-3 p-3 pb-28 sm:p-4 lg:pb-6">
             <ProductSearch value={query} onChange={setQuery} />
-            <CategoryFilter categories={categories} active={category} onChange={setCategory} />
+            <CategoryFilter categories={categories} active={category} onChange={pickCategory} loading={loading} />
             <ProductList
               products={visibleProducts}
+              loading={loading}
               cart={cart}
               onAdd={addProduct}
               onDecrease={decreaseProduct}

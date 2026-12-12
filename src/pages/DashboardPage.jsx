@@ -26,8 +26,16 @@ export default function DashboardPage() {
   const [sellers, setSellers] = useState([])
   const [period, setPeriod] = useState('today')
   useEffect(() => { api('/sellers').then((r) => setSellers(r.data.map((s) => s.name))).catch(fail) }, [])
+  const [loading, setLoading] = useState(true)
   useEffect(() => {
-    api(`/sales?period=${period}&limit=1000`).then((r) => setSales(r.receipts.map((s) => ({ ...withId(s), seller: s.sellerName })))).catch(fail)
+    let stale = false
+    setLoading(true)
+    const minWait = new Promise((r) => setTimeout(r, 400)) // keep the loader visible long enough to notice
+    Promise.all([api(`/sales?period=${period}&limit=1000`), minWait])
+      .then(([r]) => { if (!stale) setSales(r.receipts.map((s) => ({ ...withId(s), seller: s.sellerName }))) })
+      .catch(fail)
+      .finally(() => { if (!stale) setLoading(false) })
+    return () => { stale = true }
   }, [period])
   const onDelete = (id) => api(`/receipts/${id}`, 'DELETE').then(() => setSales((l) => l.filter((x) => x.id !== id))).catch(fail)
 
@@ -88,8 +96,13 @@ export default function DashboardPage() {
         {/* Filters */}
         <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
           {PERIODS.map((p) => (
-            <button key={p.key} onClick={() => setPeriod(p.key)} className={chip(period === p.key)}>
-              {p.label}
+            <button key={p.key} aria-busy={period === p.key && loading} onClick={() => setPeriod(p.key)} className={chip(period === p.key)}>
+              <span className="inline-flex items-center gap-2">
+                {period === p.key && loading && (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                )}
+                {p.label}
+              </span>
             </button>
           ))}
         </div>
@@ -106,6 +119,21 @@ export default function DashboardPage() {
           <option value={NO_SELLER}>No seller</option>
         </select>
 
+        {loading ? (
+          <div className="space-y-3" aria-busy="true" aria-label="Loading dashboard">
+            <div className="grid animate-pulse grid-cols-2 gap-2.5">
+              <div className="col-span-2 h-24 rounded-2xl bg-green-200" />
+              <div className="h-16 rounded-2xl border border-gray-200 bg-white" />
+              <div className="h-16 rounded-2xl border border-gray-200 bg-white" />
+              <div className="col-span-2 h-16 rounded-2xl border border-gray-200 bg-white" />
+            </div>
+            <div className="animate-pulse space-y-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-16 rounded-2xl border border-gray-200 bg-white" />
+              ))}
+            </div>
+          </div>
+        ) : (<>
         {/* Summary */}
         <div className="grid grid-cols-2 gap-2.5">
           <div className="col-span-2 rounded-2xl bg-green-600 p-4 text-white">
@@ -207,6 +235,7 @@ export default function DashboardPage() {
             </ul>
           )}
         </section>
+        </>)}
       </div>
     </div>
   )
