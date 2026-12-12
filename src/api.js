@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || 'http://192.168.29.79:5000/api'
+const BASE = import.meta.env.VITE_API_URL || 'https://kashibafashion-backend.vercel.app/api'
 export async function api(path, method = 'GET', body) {
   const token = localStorage.getItem('pos_token')
   const res = await fetch(BASE + path, {
