@@ -42,7 +42,8 @@ export default function BillingPage() {
   const [receiptWidth, setReceiptWidth] = useState(58)
   const [sellers, setSellers] = useState([])
   const [picked, setSeller] = useLocalStorage('pos_current_seller', '')
-  const seller = isSeller ? user.name : picked
+  // sellers default to their own name on every receipt but can pick another
+  const seller = picked || (isSeller ? user.name : '')
   const [receiptNo, setReceiptNo] = useLocalStorage('pos_receipt_no', 'NEW')
   const saving = useRef(false)
   const [completing, setCompleting] = useState(false)
@@ -64,7 +65,8 @@ export default function BillingPage() {
     loadProducts()
     api('/categories').then((r) => setCategories(r.data.map((c) => c.name))).catch(fail)
     api('/settings').then((r) => { setShop(toShop(r.data)); setReceiptWidth(r.data.receiptWidth) }).catch(fail)
-    if (!isSeller) api('/sellers').then((r) => setSellers(r.data.map(withId))).catch(fail)
+    // admins see errors; for seller logins the list is best-effort (falls back to own name)
+    api('/sellers').then((r) => setSellers(r.data.map(withId))).catch(isSeller ? () => {} : fail)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSeller])
 
@@ -148,6 +150,7 @@ export default function BillingPage() {
   // ---- bill actions ----
   const resetBill = () => {
     saveCart([])
+    if (isSeller) setSeller('') // next receipt starts on the seller's own name again
     setReceiptNo('NEW')
     setCompleted(false)
     setBillDate(new Date())
@@ -232,13 +235,14 @@ export default function BillingPage() {
           <Eraser size={16} /> Clear
         </button>
       </div>
-      {isSeller ? <div className="rounded-2xl border border-gray-200 bg-white p-3 text-sm">Seller: <b>{seller}</b></div> : <SellerSelect
-        sellers={sellers.map((s) => s.name)}
+      <SellerSelect
+        sellers={[...new Set([...(isSeller ? [user.name] : []), ...sellers.map((s) => s.name)])]}
         value={seller}
         onChange={changeSeller}
         onAdd={addSeller}
         onRemove={removeSeller}
-      />}
+        canManage={!isSeller}
+      />
       <Cart cart={cart} onChange={updateItem} onRemove={removeItem} onAddCustom={addCustom} />
       <Checkout
         totals={totals}

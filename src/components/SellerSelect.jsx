@@ -3,7 +3,7 @@ import { Plus, UserRound, X } from 'lucide-react'
 import Spinner from './Spinner'
 
 // Choose who is making the bill; sellers can be added/removed on the spot.
-export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove }) {
+export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove, canManage = true }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -42,16 +42,16 @@ export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <button
+        {canManage && <button
           onClick={() => setAdding((a) => !a)}
           aria-label="Add seller"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-700 active:bg-gray-100"
         >
           {adding ? <X size={18} /> : <Plus size={18} />}
-        </button>
+        </button>}
       </div>
 
-      {adding && (
+      {canManage && adding && (
         <form onSubmit={add} className="mt-2 flex gap-2">
           <input
             autoFocus
@@ -72,7 +72,7 @@ export default function SellerSelect({ sellers, value, onChange, onAdd, onRemove
           Select a seller so the name prints on the receipt.
         </p>
       )}
-      {value && (
+      {canManage && value && (
         <button
           onClick={remove}
           disabled={removing}
