@@ -1,49 +1,61 @@
-import { Minus, Plus } from 'lucide-react'
-import { money } from '../utils/format'
+import { Minus, Plus } from "lucide-react";
+import { money } from "../utils/format";
 
 export default function ProductCard({ product, qtyInCart, onAdd, onDecrease }) {
-  const btn = 'flex h-10 items-center justify-center text-white transition-colors'
   return (
-    <div
-      className={`flex min-h-[132px] min-w-0 flex-col justify-between gap-2 rounded-2xl border bg-white p-3 text-left ${
-        qtyInCart > 0 ? 'border-green-400 ring-1 ring-green-200' : 'border-gray-200'
-      }`}
-    >
-      <button onClick={() => onAdd(product)} className="min-w-0 text-left">
-        <div className="line-clamp-2 break-words text-sm font-semibold leading-snug">{product.name}</div>
-        <div className="mt-0.5 truncate text-[11px] text-gray-500">{product.category}</div>
-        <div className="mt-1 text-base font-bold">{money(product.price)}</div>
+    <div className="flex min-w-0 min-h-[165px] flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 sm:min-h-[190px] sm:p-4 shadow-sm">
+      {/* Product Details */}
+      <button
+        onClick={() => onAdd(product)}
+        className="w-full min-w-0 text-left"
+      >
+        <div className="line-clamp-2 break-words text-base font-bold leading-snug text-gray-900 sm:text-xl">
+          {product.name}
+        </div>
+
+        <div className="mt-1 truncate text-xs text-gray-500 sm:text-sm">
+          {product.category}
+        </div>
+
+        <div className="mt-2 text-lg font-bold text-gray-950 sm:text-2xl">
+          ₹{Number(product.price).toLocaleString("en-IN")}
+        </div>
       </button>
 
-      {qtyInCart > 0 ? (
-        <div className="flex h-10 w-full items-stretch overflow-hidden rounded-xl border border-green-200 bg-green-50">
-          <button
-            onClick={() => onDecrease(product)}
-            aria-label={`Remove one ${product.name}`}
-            className={`${btn} w-11 shrink-0 bg-red-500 active:bg-red-600`}
-          >
-            <Minus size={18} />
-          </button>
-          <span className="flex min-w-0 flex-1 items-center justify-center text-sm font-bold text-gray-900">
-            {qtyInCart}
-          </span>
+      {/* Quantity Controls */}
+      <div className="mt-3 flex w-full items-center justify-center">
+        {qtyInCart > 0 ? (
+          <div className="flex w-full items-center justify-between">
+            <button
+              onClick={() => onDecrease(product)}
+              aria-label={`Remove one ${product.name}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-400 active:scale-90"
+            >
+              <Minus size={19} strokeWidth={2.5} />
+            </button>
+
+            <span className="text-base font-semibold text-gray-900">
+              {qtyInCart}
+            </span>
+
+            <button
+              onClick={() => onAdd(product)}
+              aria-label={`Add one ${product.name}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-700 active:scale-90"
+            >
+              <Plus size={21} strokeWidth={2.5} />
+            </button>
+          </div>
+        ) : (
           <button
             onClick={() => onAdd(product)}
-            aria-label={`Add one ${product.name}`}
-            className={`${btn} w-11 shrink-0 bg-green-600 active:bg-green-700`}
+            aria-label={`Add ${product.name}`}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-700 transition active:scale-90"
           >
-            <Plus size={18} />
+            <Plus size={22} strokeWidth={2.5} />
           </button>
-        </div>
-      ) : (
-        <button
-          onClick={() => onAdd(product)}
-          aria-label={`Add ${product.name}`}
-          className={`${btn} w-full gap-1.5 rounded-xl bg-green-600 text-sm font-semibold active:bg-green-700`}
-        >
-          <Plus size={18} /> Add
-        </button>
-      )}
+        )}
+      </div>
     </div>
-  )
+  );
 }
